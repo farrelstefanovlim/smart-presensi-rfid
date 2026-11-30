@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Presensi RFID</title>
+    <style>
+      :root {
+        --bg: #f4f6f8;
+        --surface: #ffffff;
+        --surface-muted: #f1f3f5;
+        --text: #111827;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --accent: #1f5c7a;
+        --accent-soft: #e6f0f5;
+        --green: #16a34a;
+        --green-bg: #dcfce7;
+        --green-text: #166534;
+        --red: #dc2626;
+        --red-bg: #fee2e2;
+        --red-text: #991b1b;
+        --amber: #d97706;
+        --amber-bg: #fef3c7;
+        --neutral-pill: #eef0f2;
+        --neutral-text: #6b7280;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .container {
+        max-width: 1180px;
+        margin: 28px auto;
+        padding: 0 20px 40px;
+      }
+
+      /* Top Header */
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
+      }
+
+      .topbar h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .topbar .subtitle {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #374151;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+
+      /* Main 2-Column Layout */
+      .grid-main {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 900px) {
+        .grid-main {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      }
+
+      /* Left Reader Panel */
+      .reader-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 28px 22px;
+      }
+
+      .ring-outer {
+        width: 176px;
+        height: 176px;
+        border-radius: 50%;
+        border: 1px solid #d5e4ec;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 18px;
+        transition:
+          border-color 0.2s ease,
+          transform 0.2s ease;
+      }
+
+      .ring-inner {
+        width: 152px;
+        height: 152px;
+        border-radius: 50%;
+        border: 4px solid var(--accent);
+        background: var(--accent-soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--accent);
+        transition: all 0.2s ease;
+      }
+
+      .reader-panel.is-success .ring-outer {
+        border-color: #bbf7d0;
+      }
+      .reader-panel.is-success .ring-inner {
+        border-color: var(--green);
+        background: var(--green-bg);
+        color: var(--green);
+      }
+
+      .reader-panel.is-fail .ring-outer {
+        border-color: #fecaca;
+      }
+      .reader-panel.is-fail .ring-inner {
+        border-color: var(--red);
+        background: var(--red-bg);
+        color: var(--red);
+      }
+
+      .reader-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .reader-sub {
+        margin: 6px 0 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Hardware Indicator Pills */
+      .indicators {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        width: 100%;
+        margin-bottom: 14px;
+      }
+
+      .ind-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: var(--surface-muted);
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+      }
+
+      .ind-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #b8bec7;
+      }
+
+      .ind-pill.green-active {
+        background: var(--green-bg);
+        color: var(--green-text);
+        border-color: #86efac;
+      }
+      .ind-pill.green-active .ind-dot {
+        background: var(--green);
+      }
+
+      .ind-pill.red-active {
+        background: var(--red-bg);
+        color: var(--red-text);
+        border-color: #fca5a5;
+      }
+      .ind-pill.red-active .ind-dot {
+        background: var(--red);
+      }
+
+      .ind-pill.amber-active {
+        background: var(--amber-bg);
+        color: #92400e;
+        border-color: #fcd34d;
+      }
+      .ind-pill.amber-active .ind-dot {
+        background: var(--amber);
+      }
+
+      .device-console {
+        width: 100%;
+        background: #f4f5f7;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: #6b7280;
+        text-align: center;
+        margin-bottom: 20px;
+        word-break: break-word;
+      }
+
+      .sim-section {
+        width: 100%;
+        text-align: left;
+        border-top: 1px solid #f0f1f3;
+        padding-top: 16px;
+      }
+
+      .sim-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+
+      .sim-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .btn-chip {
+        background: var(--surface);
+        border: 1px solid #d1d5db;
+        color: #374151;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.12s ease;
+      }
+
+      .btn-chip:hover {
+        background: #f9fafb;
+        border-color: #9ca3af;
+      }
+
+      .btn-chip.foreign {
+        color: var(--red);
+        border-color: #fecaca;
+        background: #fffafa;
+      }
+
+      .btn-chip.foreign:hover {
+        background: var(--red-bg);
+      }
+
+      /* Right Column */
+      .right-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      @media (max-width: 600px) {
+        .stats-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .stat-box {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        background: #fff;
+      }
+
+      .stat-num {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .stat-num.green {
+        color: var(--green);
+      }
+      .stat-num.muted {
+        color: #6b7280;
+      }
+      .stat-num.dark {
+        color: #111827;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 20px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--green);
+        transition: width 0.25s ease;
+      }
+
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .btn-outline {
+        background: #fff;
+        border: 1px solid #d1d5db;
+        color: #374151;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn-outline:hover {
+        background: #f9fafb;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+        padding: 10px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      td {
+        padding: 11px 10px;
+        font-size: 13px;
+        border-bottom: 1px solid #f1f3f5;
+        color: #1f2937;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .badge-belum {
+        background: var(--neutral-pill);
+        color: var(--neutral-text);
+      }
+
+      .badge-hadir {
+        background: var(--green-bg);
+        color: var(--green-text);
+      }
+
+      .badge-ditolak {
+        background: var(--red-bg);
+        color: var(--red-text);
+      }
+
+      .empty-history {
+        color: var(--muted);
+        font-size: 13px;
+        padding: 8px 0 2px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="topbar">
+        <div>
+          <h1>Smart Presensi RFID</h1>
+          <p class="subtitle">Praktikum IoT · Sesi hari ini</p>
+        </div>
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          <span>
+            {% if device.connected %} ESP8266 terhubung · Wi-Fi {{ device.rssi
+            }} dBm {% else %} ESP8266 terputus · Mode simulasi aktif {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <!-- Kolom Kiri: Panel Pembaca RFID & Simulasi -->
+        <div class="card reader-panel" id="readerPanel">
+          <div class="ring-outer">
+            <div class="ring-inner" id="readerRing">
+              <!-- Ikon Kartu -->
+              <svg
+                width="56"
+                height="56"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+                <circle cx="8" cy="11" r="2"></circle>
+                <path
+                  d="M5.5 16.5c0-1.4 1.1-2.5 2.5-2.5s2.5 1.1 2.5 2.5"
+                ></path>
+                <line x1="14" y1="10" x2="19" y2="10"></line>
+                <line x1="14" y1="14" x2="17.5" y2="14"></line>
+              </svg>
+            </div>
+          </div>
+
+          <h2 class="reader-title" id="readerTitle">Tempelkan kartu</h2>
+          <p class="reader-sub" id="readerSub">Menunggu pembacaan dari RC522</p>
+
+          <div class="indicators">
+            <span class="ind-pill" id="pillGreen">
+              <span class="ind-dot"></span> LED hijau
+            </span>
+            <span class="ind-pill" id="pillRed">
+              <span class="ind-dot"></span> LED merah
+            </span>
+            <span class="ind-pill" id="pillBuzzer">
+              <span class="ind-dot"></span> Buzzer
+            </span>
+          </div>
+
+          <div class="device-console" id="deviceConsole">
+            Belum ada data dari perangkat
+          </div>
+
+          <div class="sim-section">
+            <div class="sim-label">
+              Simulasi tap kartu (di perangkat asli, data ini dikirim ESP8266
+              lewat HTTP)
+            </div>
+            <div class="sim-buttons">
+              {% for mhs in daftar_kehadiran %} {% set nama_depan =
+              mhs.nama.split(' ')[0] %}
+              <button
+                type="button"
+                class="btn-chip"
+                onclick="simulasiTap('{{ mhs.uid }}', '{{ mhs.nama }}')"
+              >
+                {{ nama_depan }}
+              </button>
+              {% endfor %}
+              <button
+                type="button"
+                class="btn-chip foreign"
+                onclick="simulasiTap('DE AD BE EF', 'Kartu asing')"
+              >
+                Kartu asing
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Statistik, Daftar Kehadiran & Riwayat Tap -->
+        <div class="right-stack">
+          <div class="card">
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-num green" id="statHadir">
+                  {{ ringkasan.hadir }}
+                </div>
+                <div class="stat-label">Hadir</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num muted" id="statBelum">
+                  {{ ringkasan.belum_hadir }}
+                </div>
+                <div class="stat-label">Belum hadir</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num dark" id="statTotal">
+                  {{ ringkasan.total }}
+                </div>
+                <div class="stat-label">Total mahasiswa</div>
+              </div>
+            </div>
+
+            <div class="progress-track">
+              <div
+                class="progress-fill"
+                id="progressFill"
+                data-persen="{{ ringkasan.persen }}"
+              ></div>
+            </div>
+
+            <div class="section-head">
+              <h2>Daftar kehadiran</h2>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <a href="/export-csv" class="btn-outline">Export CSV</a>
+                <button
+                  type="button"
+                  class="btn-outline"
+                  onclick="mulaiSesiBaru()"
+                >
+                  Mulai sesi baru
+                </button>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>NIM</th>
+                  <th>Status</th>
+                  <th>Waktu</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceBody">
+                {% for item in daftar_kehadiran %}
+                <tr>
+                  <td>{{ item.nama }}</td>
+                  <td>{{ item.nim }}</td>
+                  <td>
+                    {% if item.hadir %}
+                    <span class="badge badge-hadir">Hadir</span>
+                    {% else %}
+                    <span class="badge badge-belum">Belum hadir</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ item.waktu }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="margin-bottom: 6px">
+              <h2>Riwayat tap</h2>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>UID kartu</th>
+                  <th>Hasil</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                {% if logs %} {% for log in logs %}
+                <tr>
+                  <td>{{ log.waktu }}</td>
+                  <td><code>{{ log.uid }}</code></td>
+                  <td>
+                    {% if log.status == 'HADIR' %}
+                    <span class="badge badge-hadir"
+                      >{{ log.nama }} · Hadir</span
+                    >
+                    {% else %}
+                    <span class="badge badge-ditolak">Tidak terdaftar</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %} {% endif %}
+              </tbody>
+            </table>
+            <p
+              class="empty-history"
+              id="emptyHistoryMsg"
+              data-has-logs="{{ '1' if logs else '0' }}"
+            >
+              Belum ada kartu yang ditempel. Pilih salah satu kartu simulasi di
+              sebelah kiri.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const fill = document.getElementById("progressFill");
+        if (fill && fill.dataset.persen !== undefined) {
+          fill.style.width = `${fill.dataset.persen}%`;
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const fill = document.getElementById("progressFill");
+        if (fill && fill.dataset.persen !== undefined) {
+          fill.style.width = `${fill.dataset.persen}%`;
+        }
+
+        const emptyMsg = document.getElementById("emptyHistoryMsg");
+        if (emptyMsg) {
+          emptyMsg.style.display =
+            emptyMsg.dataset.hasLogs === "1" ? "none" : "block";
+        }
+      });
+      let resetTimer = null;
+
+      function renderState(state) {
+        document.getElementById("statHadir").textContent =
+          state.ringkasan.hadir;
+        document.getElementById("statBelum").textContent =
+          state.ringkasan.belum_hadir;
+        document.getElementById("statTotal").textContent =
+          state.ringkasan.total;
+        document.getElementById("progressFill").style.width =
+          state.ringkasan.persen + "%";
+
+        const attBody = document.getElementById("attendanceBody");
+        attBody.innerHTML = state.daftar_kehadiran
+          .map(
+            (item) => `
+        <tr>
+          <td>${escapeHtml(item.nama)}</td>
+          <td>${escapeHtml(item.nim)}</td>
+          <td>
+            ${
+              item.hadir
+                ? '<span class="badge badge-hadir">Hadir</span>'
+                : '<span class="badge badge-belum">Belum hadir</span>'
+            }
+          </td>
+          <td>${escapeHtml(item.waktu)}</td>
+        </tr>
+      `,
+          )
+          .join("");
+
+        const histBody = document.getElementById("historyBody");
+        const emptyMsg = document.getElementById("emptyHistoryMsg");
+        if (!state.logs || state.logs.length === 0) {
+          histBody.innerHTML = "";
+          emptyMsg.style.display = "block";
+        } else {
+          emptyMsg.style.display = "none";
+          histBody.innerHTML = state.logs
+            .map(
+              (log) => `
+          <tr>
+            <td>${escapeHtml(log.waktu)}</td>
+            <td><code>${escapeHtml(log.uid)}</code></td>
+            <td>
+              ${
+                log.status === "HADIR"
+                  ? `<span class="badge badge-hadir">${escapeHtml(log.nama)} · Hadir</span>`
+                  : `<span class="badge badge-ditolak">Tidak terdaftar</span>`
+              }
+            </td>
+          </tr>
+        `,
+            )
+            .join("");
+        }
+      }
+
+      function triggerIndicators(isSuccess, infoText) {
+        const panel = document.getElementById("readerPanel");
+        const title = document.getElementById("readerTitle");
+        const sub = document.getElementById("readerSub");
+        const pillGreen = document.getElementById("pillGreen");
+        const pillRed = document.getElementById("pillRed");
+        const pillBuzzer = document.getElementById("pillBuzzer");
+        const consoleBox = document.getElementById("deviceConsole");
+
+        if (resetTimer) clearTimeout(resetTimer);
+
+        panel.classList.remove("is-success", "is-fail");
+        pillGreen.classList.remove("green-active");
+        pillRed.classList.remove("red-active");
+        pillBuzzer.classList.remove("amber-active");
+
+        if (isSuccess) {
+          panel.classList.add("is-success");
+          title.textContent = "Presensi tercatat";
+          sub.textContent = infoText;
+          pillGreen.classList.add("green-active");
+          pillBuzzer.classList.add("amber-active");
+        } else {
+          panel.classList.add("is-fail");
+          title.textContent = "Kartu ditolak";
+          sub.textContent = infoText;
+          pillRed.classList.add("red-active");
+          pillBuzzer.classList.add("amber-active");
+        }
+
+        consoleBox.textContent = infoText;
+
+        resetTimer = setTimeout(() => {
+          panel.classList.remove("is-success", "is-fail");
+          title.textContent = "Tempelkan kartu";
+          sub.textContent = "Menunggu pembacaan dari RC522";
+          pillGreen.classList.remove("green-active");
+          pillRed.classList.remove("red-active");
+          pillBuzzer.classList.remove("amber-active");
+        }, 2200);
+      }
+
+      async function simulasiTap(uid, label) {
+        try {
+          const res = await fetch("/api/tap", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uid, sumber: "Simulasi UI" }),
+          });
+          const data = await res.json();
+          if (data.state) {
+            renderState(data.state);
+          }
+          if (data.status === "sukses") {
+            triggerIndicators(
+              true,
+              `UID ${data.uid} · ${data.nama} (${data.waktu})`,
+            );
+          } else {
+            triggerIndicators(
+              false,
+              `UID ${data.uid} · Kartu tidak terdaftar (${data.waktu})`,
+            );
+          }
+        } catch (err) {
+          document.getElementById("deviceConsole").textContent =
+            "Gagal menghubungi server Flask";
+        }
+      }
+
+      async function mulaiSesiBaru() {
+        const res = await fetch("/api/sesi-baru", { method: "POST" });
+        const data = await res.json();
+        if (data.state) {
+          renderState(data.state);
+        }
+        document.getElementById("deviceConsole").textContent =
+          "Sesi baru dimulai · Belum ada data dari perangkat";
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+    </script>
+  </body>
+</html>
